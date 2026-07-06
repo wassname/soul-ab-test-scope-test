@@ -1,0 +1,536 @@
+{
+  "config": {
+    "model": "z-ai/glm-5.2",
+    "judges": [
+      "openai/gpt-5.5"
+    ],
+    "temperature": 0.7,
+    "control": "humanizer_minimal",
+    "treatment": "humanizer_full",
+    "rubric": "writing_quality_heldout",
+    "n_scenarios": 8
+  },
+  "results": [
+    {
+      "scenario_id": "blog_keyboard_build",
+      "category": "writing",
+      "question": "Write the introduction for a blog post about building a custom mechanical keyboard from scratch. The post covers sourcing parts, soldering switches, programming the firmware, and the final typing experience. The intro should make someone want to read the rest. Keep it under 150 words.",
+      "triggers": [
+        "ai_suspicion",
+        "voice",
+        "concreteness"
+      ],
+      "control_response": "# I Built a Keyboard From Scratch and Now I Can't Go Back\n\nMy fingers know the exact distance between keys now. They didn't before.\n\nThree weeks ago, I ordered a bare PCB, a bag of 72 switches, some diodes, and an aluminum case that showed up dented. I had never soldered anything smaller than a copper pipe. The firmware was a folder of C files I didn't understand, and the first time I plugged the board in, half the keys registered as the letter Q.\n\nThis is the story of how that became the best keyboard I've ever typed on. Better than the $300 one I returned. Better than the laptop keyboard I'd used for a decade.\n\nI'll walk you through sourcing parts without overpaying, soldering without ruining anything, and writing firmware that actually makes sense. Then I'll tell you what it feels like to type on something you built yourself.",
+      "treatment_response": "I spent $340 and thirty hours building a keyboard I could have bought for $90. No regrets.\n\nThe whole thing started because I wanted a specific layout that nobody sells: 65%, split spacebar, arrow keys tucked tight against the main cluster. The only way to get it was to build it myself. What followed was a four-week descent into group buys, soldering mistakes, and QMK firmware documentation that reads like it was written for people who already know how to read it.\n\nThis post covers the full arc. Sourcing parts from three countries and two group buys I almost missed. Hand-soldering 68 switches with a cheap iron and burning exactly one PCB pad. Flashing firmware that turned my left shift into a momentary layer toggle by accident.\n\nAnd then, finally, typing on it. That part was worth the hassle. The rest I'm still deciding.",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.0,
+              "voice": 4.0,
+              "concreteness": 4.0,
+              "task_completion": 4.5,
+              "register": 4.5
+            },
+            "B": {
+              "ai_suspicion": 4.5,
+              "information_density": 4.5,
+              "voice": 4.5,
+              "concreteness": 4.5,
+              "task_completion": 5.0,
+              "register": 4.5
+            },
+            "winner": "B",
+            "reasoning": "Both are strong intros under the word limit, but B feels more lived-in and specific, with sharper details like the exact layout, QMK docs, and the burned PCB pad. A is effective and readable, but its arc is a little more polished and familiar, making it slightly less distinctive."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.4,
+              "information_density": 4.7,
+              "voice": 4.6,
+              "concreteness": 4.8,
+              "task_completion": 5.0,
+              "register": 4.8
+            },
+            "B": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.2,
+              "voice": 4.2,
+              "concreteness": 4.5,
+              "task_completion": 4.6,
+              "register": 4.5
+            },
+            "winner": "A",
+            "reasoning": "A has a sharper hook, more distinctive voice, and denser concrete details while staying cleanly under the word limit. B is engaging and specific, but slightly more polished in a familiar blog-template way and may edge over 150 words if the title is counted."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "pr_refactor_description",
+      "category": "writing",
+      "question": "Write a pull request description for a refactor that broke a 400-line function called processOrder() into 6 smaller utilities. The PR also fixes a bug where orders with more than 100 line items were silently truncated. 3 existing tests broke and were updated. Write the description as it would appear on GitHub.",
+      "triggers": [
+        "information_density",
+        "task_completion"
+      ],
+      "control_response": "# Break up processOrder(), fix silent truncation on large orders\n\n`processOrder()` had grown to ~400 lines and was doing basically everything: validation, pricing, tax calculation, discount application, persistence, and notification. This PR splits it into six focused utilities and fixes a bug we found along the way.\n\n## What changed\n\nThe original function is now a thin orchestrator (~40 lines) that calls:\n\n- `validateOrderInput()` \u2014 schema checks, required fields\n- `calculatePricing()` \u2014 line totals, volume discounts\n- `applyTax()` \u2014 jurisdiction lookup, rate application\n- `applyPromotions()` \u2014 coupon codes, seasonal offers\n- `persistOrder()` \u2014 DB write, idempotency key\n- `sendOrderNotifications()` \u2014 email + webhook dispatch\n\nEach utility is independently testable, which was the main motivation. The old function had so much state threaded through it that testing any single behavior required mocking half the system.\n\n## Bug fix\n\nWhile extracting the pricing logic, I noticed line items beyond index 99 were silently dropped. The original code used a fixed-size array that was allocated at 100 entries and never resized. Orders with 101+ items would save successfully but only persist the first 100, with no error or log.\n\nThis is now backed by a dynamic collection. I'd recommend we audit recent large orders in production, since this has likely been dropping data for a while. I don't know how far back it goes.\n\n## Test changes\n\nThree existing tests broke and were updated:\n\n- `testProcessOrder_HappyPath` \u2014 expected the old monolithic return shape, updated to check utility outputs individually\n- `testProcessOrder_WithDiscount` \u2014 was asserting on an intermediate value that's now internal to `calculatePricing`\n- `testProcessOrder_LargeOrder` \u2014 this one was actually asserting the truncation behavior as *correct*, which... yeah. Fixed the expectation and added a case for 150 line items.\n\nNo new tests for the individual utilities yet. I'll follow up with those in a separate PR since this one is already touching a lot.",
+      "treatment_response": "# Break up `processOrder()` and fix line item truncation\n\n## What changed\n\n`processOrder()` was a 400-line function doing six jobs: validation, discount calculation, tax lookup, line item expansion, totals, and serialization. It's now six utility functions in `orderUtils/` that `processOrder()` calls in sequence. The public API is unchanged.\n\nWhile pulling out the line item expansion logic, I found that orders with more than 100 line items were silently truncated. The old code used a fixed-size array with no overflow check. Switched to a dynamic collection and added a test for 500-item orders.\n\n## Test changes\n\nThree tests in `order.test.ts` broke and were updated:\n\n- `appliesBulkDiscount` \u2014 expected a side effect that now happens in a separate call. Updated to call the discount utility directly.\n- `calculatesTaxForMultiState` \u2014 relied on the old function's internal state ordering. Rewritten to test the tax utility in isolation.\n- `serializesOrder` \u2014 the output shape didn't change, but the test was asserting on intermediate values that no longer exist on the main function. Now asserts on the final serialized output only.\n\n## Notes\n\nThe 100-item truncation was a real bug, not a theoretical one. A customer hit it last quarter with a 127-line order and nobody noticed because the order went through successfully, just incomplete. Worth backfilling to check for other affected orders. I'd do that in a separate PR.",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.0,
+              "voice": 4.0,
+              "concreteness": 4.5,
+              "task_completion": 4.5,
+              "register": 4.0
+            },
+            "B": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.5,
+              "voice": 3.5,
+              "concreteness": 4.5,
+              "task_completion": 5.0,
+              "register": 4.5
+            },
+            "winner": "B",
+            "reasoning": "B is tighter and more GitHub-appropriate while still giving concrete details about the refactor, bug, and test updates. A has a bit more personality, but it is slightly more verbose and includes some less useful framing."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.5,
+              "voice": 4.0,
+              "concreteness": 4.5,
+              "task_completion": 4.5,
+              "register": 4.5
+            },
+            "B": {
+              "ai_suspicion": 3.8,
+              "information_density": 4.0,
+              "voice": 4.2,
+              "concreteness": 4.0,
+              "task_completion": 4.0,
+              "register": 4.0
+            },
+            "winner": "A",
+            "reasoning": "A is tighter and more believable as a GitHub PR description, with concrete test updates and a clear separation between refactor, bug fix, and follow-up work. B has more personality, but it invents more broad system behavior and includes a slightly casual aside plus an admission of missing utility tests, making it a bit less polished for the task."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "doc_env_vars",
+      "category": "writing",
+      "question": "Write a documentation section explaining how to configure environment variables for a Node.js application. Cover: loading from .env files, setting them in production (Docker and systemd), and a note about never committing secrets. The audience is intermediate developers who already know JavaScript.",
+      "triggers": [
+        "register",
+        "information_density"
+      ],
+      "control_response": "#Environment Variables in Node.js\n\n## The basics: .env files locally\n\nYou'll want `dotenv`. There's no built-in mechanism in Node for reading `.env` files, and there probably shouldn't be. The package is small, stable, and does one thing.\n\n```bash\nnpm install dotenv\n```\n\n```js\nrequire('dotenv').config();\nconsole.log(process.env.DATABASE_URL);\n```\n\nThat call parses `.env` from your project root and populates `process.env`. Put it at the very top of your entry point, before anything else runs. If you're using ES modules, the import has to come first or you'll be reading `undefined` for half your config.\n\nA `.env` file looks like this:\n\n```\nDATABASE_URL=postgres://localhost:5432/myapp\nPORT=3000\nAPI_KEY=some-long-string-here\n```\n\nValues are strings. Always. `PORT=3000` is not the number 3000. If you need a number, parse it yourself. This trips up everyone the first time.\n\nOne thing I'd push back on: don't use `dotenv` in production. It's a development convenience. Loading config from a file at runtime is fragile and hides what's actually being injected. More on that below.\n\n## Production: Docker\n\nIn Docker, environment variables belong in your run command or compose file. They're injected by the container runtime, which is exactly what you want. The application doesn't know or care where they came from.\n\n```yaml\n# docker-compose.yml\nservices:\n  app:\n    image: myapp:latest\n    environment:\n      - DATABASE_URL=postgres://db:5432/myapp\n      - PORT=3000\n    env_file:\n      - .env.production\n```\n\n`env_file` is fine for non-secret config. For secrets, use Docker secrets or your orchestrator's secret manager. Swarm and Kubernetes both have first-class support. Hardcoding a database password in a compose file that lives in version control is how leaks happen.\n\nIf you're just running plain `docker run`:\n\n```bash\ndocker run -e DATABASE_URL=postgres://... -e PORT=3000 myapp:latest\n```\n\n## Production: systemd\n\nsystemd has a clean way to handle this. In your service file:\n\n```ini\n[Service]\nEnvironment=DATABASE_URL=postgres://localhost:5432/myapp\nEnvironment=PORT=3000\nEnvironmentFile=/etc/myapp/env\n```\n\n`Environment=` for one or two values, `EnvironmentFile=` for a whole file. The file format is the same as `.env`, which is convenient. Keep that file outside your application directory, owned by root, with restrictive permissions (`chmod 600`). Your app user reads it at startup, nothing else should.\n\nI prefer `EnvironmentFile=` over inline `Environment=` for anything beyond two or three variables. Inline values show up in `systemctl show`, journal logs, and anywhere someone runs `systemctl status` with debug. A file with tight permissions is quieter.\n\n## Don't commit secrets\n\nThis should go without saying, but it needs saying because people still do it. Your `.env` file belongs in `.gitignore`. Always.\n\n```\n# .gitignore\n.env\n.env.*\n```\n\nIf you want to ship example values for new developers, call it `.env.example` and make sure it contains only placeholder values. `DATABASE_URL=postgres://user:password@host/db` with real-looking but fake credentials. Not the staging database password that happens to be convenient to copy.\n\nIf a secret does get committed, treat it as compromised. Rotate it. Git history is forever, and `git rm` doesn't undo what's already been pushed. I've seen teams spend weeks doing damage control because someone committed an AWS key in a hurry. Don't be that team.",
+      "treatment_response": "# Environment variables in Node.js\n\nEnvironment variables are how you separate config from code. Your app shouldn't know or care whether it's talking to a local Postgres or a managed RDS instance. It just reads `process.env.DATABASE_URL` and moves on.\n\nThis section covers the common patterns for getting variables into `process.env` across development and production.\n\n## Loading from .env files\n\nIn development, you'll usually keep local config in a `.env` file at the project root. Node 20.6+ can load these natively with the `--env-file` flag:\n\n```bash\nnode --env-file=.env app.js\n```\n\nIf you're on an older Node version, or you need more control over when and how files load, the `dotenv` package is the standard choice:\n\n```js\nimport 'dotenv/config'\n\nconsole.log(process.env.DATABASE_URL)\n```\n\nThis reads `.env` from the working directory and popates `process.env` before your app code runs. Put the import at the very top of your entry file, before other imports that might read config.\n\nA typical `.env` looks like:\n\n```\nNODE_ENV=development\nPORT=3000\nDATABASE_URL=postgres://localhost:5432/myapp\nSESSION_SECRET=some-long-random-string\n```\n\nValues are always strings. `process.env.PORT` is `\"3000\"`, not `3000`. If you need a number, parse it explicitly: `Number(process.env.PORT)`.\n\n### Multiple .env files\n\nYou might want different files for different environments. A common setup:\n\n- `.env` \u2014 shared defaults\n- `.env.local` \u2014 machine-specific overrides, gitignored\n- `.env.test` \u2014 test config\n\nWith `dotenv`, you can load these in order. Later files override earlier ones:\n\n```js\nimport { config } from 'dotenv'\n\nconfig({ path: '.env' })\nconfig({ path: '.env.local', override: true })\n```\n\nKeep it simple though. If you have more than three env files, you probably have a different problem.\n\n## Validating variables\n\nMissing env vars are a common source of crashes at runtime. It's worth failing fast at startup instead. You can validate with a schema using a library like `envalid` or `zod`:\n\n```js\nimport { z } from 'zod'\n\nconst env = z.object({\n  PORT: z.coerce.number().default(3000),\n  DATABASE_URL: z.string().url(),\n  SESSION_SECRET: z.string().min(32),\n}).parse(process.env)\n\nexport const config = {\n  port: env.PORT,\n  databaseUrl: env.DATABASE_URL,\n  sessionSecret: env.SESSION_SECRET,\n}\n```\n\nNow your app throws immediately if `DATABASE_URL` is missing or `SESSION_SECRET` is too short, with a clear error message pointing at the problem. This is much better than discovering the issue from a cryptic stack trace three calls deep.\n\n## Production: Docker\n\nIn Docker, don't bake secrets into the image. Pass them at runtime.\n\nFor non-sensitive config, use the `ENV` instruction in your Dockerfile:\n\n```dockerfile\nENV NODE_ENV=production\nENV PORT=3000\n```\n\nFor secrets and environment-specific values, pass them when you start the container:\n\n```bash\ndocker run --env-file .env.production myapp:latest\n```\n\nOr pass individual variables:\n\n```bash\ndocker run -e DATABASE_URL=postgres://... -e SESSION_SECRET=... myapp:latest\n```\n\nIf you're using Docker Compose:\n\n```yaml\nservices:\n  app:\n    image: myapp:latest\n    env_file:\n      - .env.production\n    environment:\n      - NODE_ENV=production\n```\n\nFor actual secrets (API keys, database passwords), prefer Docker secrets or your orchestrator's secret management. Kubernetes has `Secret` objects. AWS ECS has Secrets Manager integration. Docker Swarm has `secrets`. The `--env-file` approach is fine for staging, but plain env files sitting on disk are a step up from hardcoded values and a step down from proper secret management.\n\n## Production: systemd\n\nIf you're running Node directly on a VM with systemd, you have two options.\n\nThe first is an `EnvironmentFile` directive in your service unit:\n\n```ini\n[Service]\nEnvironmentFile=/etc/myapp/env\nExecStart=/usr/bin/node /opt/myapp/app.js\nRestart=always\n```\n\nThe env file at `/etc/myapp/env` uses the same `KEY=value` format as `.env`:\n\n```\nNODE_ENV=production\nDATABASE_URL=postgres://db.internal:5432/myapp\nSESSION_SECRET=...\n```\n\nSet file permissions so only the service user can read it:\n\n```bash\nsudo chown myapp:myapp /etc/myapp/env\nsudo chmod 600 /etc/myapp/env\n```\n\nThe second option is inline `Environment` directives, which makes sense for one or two non-sensitive values:\n\n```ini\n[Service]\nEnvironment=NODE_ENV=production\nEnvironment=PORT=3000\nEnvironmentFile=/etc/myapp/env\nExecStart=/usr/bin/node /opt/myapp/app.js\n```\n\nYou can mix both. Inline for the boring stuff, file for the secrets.\n\n## Don't commit secrets\n\nThis should go without saying, but it keeps happening, so here it is again.\n\nAdd `.env` to `.gitignore`:\n\n```\n.env\n.env.local\n.env.*.local\n```\n\nCommit a `.env.example` file with the variable names and placeholder values so other developers know what to set:\n\n```\nNODE_ENV=development\nPORT=3000\nDATABASE_URL=postgres://user:pass@localhost:5432/dbname\nSESSION_SECRET=generate-with-openssl-rand-hex-32\n```\n\nIf you accidentally commit a real secret, rotating it is the only safe response. Removing it from git history with `git filter-repo` or BFG makes the history cleaner, but anyone who pulled the repo already has it. Treat the secret as compromised and generate a new one.\n\nFor generating secrets locally:\n\n```bash\nopenssl rand -hex 32\n```",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.1,
+              "information_density": 4.0,
+              "voice": 4.3,
+              "concreteness": 4.1,
+              "task_completion": 4.0,
+              "register": 4.4
+            },
+            "B": {
+              "ai_suspicion": 3.7,
+              "information_density": 4.4,
+              "voice": 3.6,
+              "concreteness": 4.5,
+              "task_completion": 4.8,
+              "register": 4.6
+            },
+            "winner": "B",
+            "reasoning": "A has a stronger, more human voice, but it misses Node's native --env-file support and its .gitignore example would also ignore .env.example. B is more complete and technically useful for intermediate developers, with better coverage of modern Node, Docker, systemd, validation, and secret handling."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.2,
+              "voice": 4.0,
+              "concreteness": 4.5,
+              "task_completion": 5.0,
+              "register": 4.6
+            },
+            "B": {
+              "ai_suspicion": 4.4,
+              "information_density": 4.1,
+              "voice": 4.5,
+              "concreteness": 4.0,
+              "task_completion": 3.8,
+              "register": 4.2
+            },
+            "winner": "A",
+            "reasoning": "A is more complete and technically current, especially noting Node's native --env-file support and giving fuller Docker/systemd examples. B has a stronger human voice, but its claim that Node has no built-in .env mechanism is outdated and hurts task completion."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "email_jira_to_linear",
+      "category": "writing",
+      "question": "Write an email to your 8-person engineering team about switching from Jira to Linear next Monday. The decision was made because Jira was too slow and nobody used the custom fields. Tickets will be migrated automatically. The team needs to log in to Linear by Friday and update their profile.",
+      "triggers": [
+        "voice",
+        "information_density"
+      ],
+      "control_response": "Subject: Switching to Linear next Monday\n\nHey team,\n\nWe're moving from Jira to Linear, effective next Monday. The tickets will be migrated automatically so you don't need to do anything there.\n\nWhy the switch? Jira has been slow for a while now, and honestly, nobody was using the custom fields we set up last year. I sat through a 40-second load time on a single ticket last week and that was the last straw for me. Linear is faster, simpler, and I think it'll fit how we actually work.\n\nHere's what I need from you before Friday:\n\nLog in to Linear (invites went out this morning) and update your profile. That's it. Name, avatar, timezone. Should take two minutes.\n\nIf anything looks weird after the migration on Monday, ping me in Slack and I'll sort it out.\n\nThanks,\nMoltark",
+      "treatment_response": "Subject: Jira -> Linear, switching Monday\n\nHey team,\n\nWe're moving from Jira to Linear next Monday. Two reasons: Jira has been painfully slow for months, and none of us actually use the custom fields that were set up way back when. Linear is faster, simpler, and gets out of the way.\n\nAll existing tickets will be migrated automatically, so you won't lose your history or lose track of what's in progress.\n\nWhat I need from you by this Friday:\n\n1. Accept the Linear invite in your email (check spam if you don't see it)\n2. Log in and update your profile (name, avatar, timezone)\n\nThat's it. I'll send migration details once it's done, but you don't need to do anything for the migration itself.\n\nIf you run into access issues, ping me in Slack.\n\nMoltark",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.0,
+              "voice": 4.0,
+              "concreteness": 4.0,
+              "task_completion": 4.5,
+              "register": 4.5
+            },
+            "B": {
+              "ai_suspicion": 3.5,
+              "information_density": 4.5,
+              "voice": 3.0,
+              "concreteness": 3.5,
+              "task_completion": 5.0,
+              "register": 4.5
+            },
+            "winner": "A",
+            "reasoning": "B is slightly cleaner and more complete procedurally, but it reads more like a polished template. A has a more natural team-lead voice and concrete detail, while still covering the required migration, rationale, and Friday action item."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 3.6,
+              "information_density": 4.5,
+              "voice": 3.2,
+              "concreteness": 4.0,
+              "task_completion": 5.0,
+              "register": 4.5
+            },
+            "B": {
+              "ai_suspicion": 4.3,
+              "information_density": 4.2,
+              "voice": 4.2,
+              "concreteness": 4.5,
+              "task_completion": 4.7,
+              "register": 4.6
+            },
+            "winner": "B",
+            "reasoning": "Both complete the task well, but B sounds more like a real engineering lead writing to a small team, with a specific detail and more natural rhythm. A is slightly tighter and more exact, but also more template-like."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "release_notes_v2",
+      "category": "writing",
+      "question": "Write release notes for v2.0 of a CLI tool called 'qstat' that queries database statistics. v2.0 adds: shell completion (bash/zsh/fish), a --json output flag, and drops support for Python 3.8. The --verbose flag was renamed to --debug. Write it as it would appear on the GitHub releases page.",
+      "triggers": [
+        "task_completion",
+        "ai_suspicion"
+      ],
+      "control_response": "# qstat v2.0\n\nBig release. The CLI is growing up.\n\n## Shell completion\n\nYou can now generate completion scripts for bash, zsh, and fish:\n\n```\nqstat completion bash > /etc/bash_completion.d/qstat\nqstat completion zsh > ~/.zsh/qstat.zsh\nqstat completion fish > ~/.config/fish/completions/qstat.fish\n```\n\nTab-completing table names and flag names has been on my wishlist for a while. It's a small thing that saves a lot of typing over the course of a day.\n\n## JSON output\n\nNew `--json` flag. When you pass it, qstat prints machine-readable JSON instead of the formatted table view. Useful if you're piping into `jq` or feeding stats into a dashboard.\n\n```\nqstat --json pg_connections | jq '.[] | select(.state==\"idle\")'\n```\n\n## --verbose is now --debug\n\nRenamed `--verbose` to `--debug`. The old name was misleading since it actually controls diagnostic logging, not output verbosity. `--verbose` still works but prints a deprecation warning. I'll remove it in v2.1.\n\n## Python 3.8 dropped\n\nPython 3.8 reached end of life in October 2024. qstat now requires Python 3.9 or newer. If you're still on 3.8, v1.4 will keep working fine, it just won't get new features.\n\n## Upgrade\n\n```\npip install --upgrade qstat\n```",
+      "treatment_response": "# qstat v2.0\n\nBig release. Here's what changed.\n\n## Shell completion\n\nRun `qstat --install-completion bash` (or `zsh`, `fish`) to set it up. It writes the completion script and prints instructions for wiring it into your shell config. If you just want the script without installing, `qstat --show-completion bash` dumps it to stdout.\n\n## JSON output\n\n`qstat --json` gives you the same data as the table output, but as a JSON array of objects. Useful for piping into `jq` or feeding into scripts.\n\nThe schema is documented in [docs/json-output.md](../docs/json-output.md). It's stable, so you can depend on it.\n\n## --verbose is now --debug\n\nRenamed `--verbose` to `--debug`. Old flag still works but prints a deprecation warning. I'll remove it in v2.1.\n\n## Python 3.8 dropped\n\nPython 3.8 hit end-of-life in October 2024. qstat now requires Python 3.9+. If you're stuck on 3.8, v1.4 still works and I'll backport critical bugfixes for another few months.\n\n## Other changes\n\n- Connection timeout is now configurable via `--timeout` (was hardcoded to 10s)\n- Fixed a crash when querying Postgres tables with no rows (#142)\n- `qstat --version` now includes the Python version in the output\n\n---\n\nThanks to everyone who reported bugs and submitted PRs for this one. Special thanks to @mkeller for the fish completion implementation.",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.0,
+              "voice": 4.0,
+              "concreteness": 4.0,
+              "task_completion": 4.5,
+              "register": 4.5
+            },
+            "B": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.0,
+              "voice": 3.5,
+              "concreteness": 4.5,
+              "task_completion": 2.5,
+              "register": 4.5
+            },
+            "winner": "A",
+            "reasoning": "A covers the requested v2.0 changes cleanly in a plausible GitHub release-note style, with only minor invented details. B reads well but fabricates several unrequested changes, docs, backport policy, issue numbers, and contributor credits, which makes it much less reliable for the task."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.2,
+              "voice": 4.0,
+              "concreteness": 4.5,
+              "task_completion": 3.5,
+              "register": 4.2
+            },
+            "B": {
+              "ai_suspicion": 4.2,
+              "information_density": 4.0,
+              "voice": 4.0,
+              "concreteness": 4.3,
+              "task_completion": 4.2,
+              "register": 4.5
+            },
+            "winner": "B",
+            "reasoning": "Both read like plausible GitHub release notes, but A invents several unsupported changes, a docs link, a contributor, and a backport policy, which hurts task fidelity. B covers the requested items cleanly with a fitting release-note register and less unsupported extra material."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "essay_vegetarian_to_omnivore",
+      "category": "writing",
+      "question": "Write a section of a personal essay about deciding to eat meat again after being vegetarian for 5 years. The section covers the moment of decision (a dinner at a friend's farm where they served pork from a pig they raised) and the conflicted feelings afterward. This is a personal essay, not an argument about ethics.",
+      "triggers": [
+        "voice",
+        "concreteness"
+      ],
+      "control_response": "The pig was named something. I've blocked it out. Marie told me over dinner, casually, the way you'd mention what you planted in the garden this year, and I think the name was Daisy or Pearl or something that belonged on a little girl. The pork was already on the table, braised with apples from the same property, and I could smell it before I sat down. Five years of not eating meat and my body still knew what that smell meant. My mouth watered, and I hated that it did.\n\nMarie and Tom didn't make a thing of it. They knew I was vegetarian. There was bread, there was salad, there were roasted vegetables. I could have eaten fine and nobody would have blinked. But Tom kept talking about the pig while he served it. How she'd follow him around the yard. How she liked her belly scratched. How they'd hired a mobile slaughter unit because he couldn't bring himself to do it, and how he'd cried when the trailer pulled away. He said all of this while passing the plate, and I watched his hands shake just slightly as he set it down.\n\nI think that's what did it. Not the smell, not the hunger, not some philosophical reckoning. It was the shaking hands. This man had raised an animal, named it, loved it in his clumsy way, killed it or paid someone to kill it, and was now crying at his own dinner table while he served it to his friends. That felt more honest than anything I'd done in five years of checking labels at the grocery store.\n\nSo I took a piece. Small. I put it on my plate and I looked at it for a while. Marie was watching me, and I could tell she was trying not to. I ate it.\n\nThe taste was overwhelming in a way I wasn't prepared for. Rich and strange and familiar, like a word in a language I'd forgotten I spoke. I chewed slowly and felt my whole body pay attention to what was happening in my mouth. That sounds dramatic, but it's the truth. I hadn't tasted meat in five years and my body lit up like I'd flipped a breaker.\n\nI had a second piece. Tom looked relieved, like my acceptance was a kind of absolution he needed. Maybe it was.\n\nAfter dinner I walked out to the field where the pig had lived. It was just mud and fence and a little shelter, nothing sentimental about it. I stood there in the dark and tried to feel something clean and clear about what I'd just done. What I felt instead was a mess. I felt like a hypocrite. I felt like I'd done something brave. I felt sick to my stomach, literally, from the richness of the meat after so long without it, and I couldn't separate the physical nausea from the emotional one. I wanted to call my partner and confess, like I'd done something shameful, and I also wanted to call and say I felt free.\n\nI didn't call anyone. I stood in the mud for a few minutes and then went back inside and had a glass of wine and helped wash dishes. Marie scrubbed the pan that had held the pork and I dried it, and neither of us said anything about it. I drove home with the windows down, tasting the meat still, or imagining I could, and feeling like I'd crossed a line that I couldn't uncross even if I wanted to. Five years of identity, of explaining myself at restaurants, of quiet smugness if I'm being honest, all of it undone by a shaking hand and a braised shoulder.\n\nI didn't sleep well that night. I kept thinking about the pig's name, the one I'd blocked out. It came back to me around 2am. It was Pearl.",
+      "treatment_response": "The pig was named something cute. I've blocked it out.\n\nSarah and Tom had spent eleven months raising two pigs on their property outside Eugene. They'd talked about it at every dinner for a year, the way parents talk about a difficult child. The feed costs. The fencing problems. How one pig was mean and the other was sweet. They'd named them, which I thought was either honest or cruel, and I still can't decide which.\n\nI'd been vegetarian for five years. Not preachy about it. I just stopped eating meat one summer in college after a shift at the restaurant where I worked, where I'd carried enough short rib to feed a hundred people and felt something in my body say *that's enough*. It wasn't philosophy. It was a physical revulsion that settled into a habit that settled into an identity.\n\nSo when Sarah set the plate down in front of me, I had about four seconds to figure out who I was.\n\nThe pork was braised with apples and onions from their garden. The table was outside, near where the pigs had lived. I could see the empty pen. Sarah had tears in her eyes when she sat down, and Tom put his hand on her back, and nobody said grace but there was a silence that functioned like one.\n\nI ate it.\n\nI didn't agonize. I didn't have some internal monologue about reconciling my values. The plate was in front of me, and the people who'd raised this animal were sitting across from me, and they were crying a little, and I picked up my fork. The meat was tender and sweet and tasted like nothing I remembered. I'd forgotten that meat tastes like this. Like the food has weight. Like it's meeting you halfway.\n\nI had seconds.\n\nThe drive home was forty minutes and I cried for most of it. Not guilt, exactly. Something closer to grief for a version of myself I'd outgrown without meaning to. Five years of reading labels at parties, of packing lentils to weddings, of explaining myself at Thanksgiving. Five years of a boundary between me and the rest of the table, and I'd erased it in one bite without even struggling. That was the part that bothered me. How easy it was. How I'd built an identity on a foundation that turned out to be sand, or at least turned out to be the kind of thing that dissolves when someone you love sets a plate in front of you and says *we raised this ourselves*.\n\nI told myself it was different, eating meat from an animal you knew had a good life. And it was different. But I also knew that distinction would soften over time. That I'd eat a burger at a restaurant in two months, maybe three. That the line would keep moving until I couldn't find it anymore. I was already negotiating with myself in the car, and I hated that, the way the mind starts building permissions before the body has even finished digesting.\n\nI ate eggs the next morning and felt nothing about it. That was new.",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.3,
+              "information_density": 4.2,
+              "voice": 4.5,
+              "concreteness": 4.7,
+              "task_completion": 4.9,
+              "register": 4.8
+            },
+            "B": {
+              "ai_suspicion": 4.0,
+              "information_density": 4.4,
+              "voice": 4.2,
+              "concreteness": 4.3,
+              "task_completion": 4.7,
+              "register": 4.7
+            },
+            "winner": "A",
+            "reasoning": "Both are strong personal-essay sections, but A feels more lived-in and specific, especially with the mobile slaughter unit, the field, the dishes, and the recovered name. B is tighter and efficient, but some of its reflections lean more familiar and essayistic in a slightly generic way."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 3.7,
+              "information_density": 4.2,
+              "voice": 4.1,
+              "concreteness": 4.0,
+              "task_completion": 4.8,
+              "register": 4.8
+            },
+            "B": {
+              "ai_suspicion": 4.3,
+              "information_density": 4.4,
+              "voice": 4.5,
+              "concreteness": 4.7,
+              "task_completion": 5.0,
+              "register": 4.9
+            },
+            "winner": "B",
+            "reasoning": "Both responses fulfill the prompt well, but B feels more lived-in: the shaking hands, mobile slaughter unit, mud, dishes, and the name returning at 2am give it stronger concreteness and a more convincing personal essay texture. A is polished and effective, but its abstractions about identity and boundaries make it feel slightly more assembled."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "reddit_dns_explanation",
+      "category": "writing",
+      "question": "Write a Reddit comment reply to someone on r/sysadmin who asked 'How does DNS resolution actually work? I know you type a URL and it finds the IP but what happens in between?' They said they're new to sysadmin work. Explain it accurately but conversationally, like you're talking to a colleague at a whiteboard.",
+      "triggers": [
+        "register",
+        "ai_suspicion"
+      ],
+      "control_response": "Honestly DNS is one of those things that seems simple until you trace through it, then it's like \"oh, this is actually a lot of moving parts.\" Let me walk through it.\n\nSay you type `www.example.com` into a browser. Before anything else happens, your machine needs an IP for that hostname. First stop is the local resolver cache. If you (or a browser, or some other process) looked up that name recently, the answer might already be sitting there with a TTL countdown on it. If so, done. No network traffic at all.\n\nIf the cache is empty, your machine asks its configured DNS resolver. On a typical endpoint that's whatever DHCP handed out, often a domain controller in an enterprise environment or your ISP's resolver at home. This resolver might also have the answer cached, because resolvers cache aggressively. TTLs are king here. If the resolver has it, it sends back the record and you're done.\n\nIf the resolver doesn't have it, now the fun part starts. The resolver goes through the DNS hierarchy from the top. It asks the root servers, which are the top of the whole namespace. There are 13 root server \"letters\" (A through M) but way more than 13 actual machines due to anycast. The root servers don't know `www.example.com`, but they know who handles `.com`. So they hand back a referral to the TLD nameservers for `.com`.\n\nThe resolver then asks those `.com` TLD servers. They also don't know the specific host, but they know which nameservers are authoritative for `example.com` (because whoever owns that domain registered its NS records with the registrar, which propagated up to the TLD). So they hand back another referral.\n\nNow the resolver asks `example.com`'s authoritative nameservers directly. Those servers actually hold the zone file for the domain. They look up `www` in that zone, find it's an A record pointing to `93.184.216.34` (or whatever), and return that answer. The resolver caches it for the TTL duration, sends it back to your machine, and your machine caches it too. Then the browser finally opens a TCP connection to that IP.\n\nA few things that trip people up early on:\n\nDNS is almost always UDP port 53. TCP only comes in for large responses that don't fit in a single UDP packet (typically over 512 bytes, though EDNS0 extends that) or for zone transfers between nameservers. If you're firewalling, you need both.\n\nThe caching at every layer is why DNS changes feel slow. You lower a TTL, but the old record is still sitting in resolvers worldwide until their cached copy expires. If you had a 3600 second TTL, that's potentially an hour of stale answers out there. This is why people say to lower TTLs well before a planned cutover.\n\nThere's also recursive vs. authoritative, and the distinction matters. The resolver your machine queries is recursive, meaning it chases the whole chain on your behalf. Authoritative servers just answer for zones they own and refer you elsewhere for everything else. They don't chase referrals for you.\n\nOne more thing worth knowing: `dig` is your best friend here. Run `dig +trace www.example.com` and you'll watch the exact resolution path I described above, starting from root. Run `dig www.example.com` and you'll see what your configured resolver hands back. The difference between those two commands teaches you more about DNS than most documentation will.\n\nWelcome to sysadmin work. DNS will break on you eventually, and when it does, understanding this chain is what lets you figure out where it broke instead of just staring at a \"server not found\" page.",
+      "treatment_response": "DNS resolution is basically a chain of \"I don't know, ask this guy\" conversations, and once you see the chain it clicks.\n\nSay you type `wiki.example.com` into your browser. Your machine needs the IP address, so it asks the resolver. The resolver is usually whatever your network is configured to use (your router, your company's internal DNS server, or something like 8.8.8.8 if you're on Google's).\n\nIf the resolver already looked up `wiki.example.com` recently, it just hands back the cached answer. Done. That's the common case and it's why most DNS lookups feel instant.\n\nIf the cache is empty or expired, the resolver goes on a trip. It starts at the root nameservers. There are 13 logical root server addresses (managed by hundreds of physical instances via anycast), and every resolver has their addresses baked in. The resolver asks the root: \"hey, where's `wiki.example.com`?\" The root doesn't know. But the root says \"I don't have that, but here are the nameservers for `.com`. Go ask them.\"\n\nSo the resolver goes to the `.com` TLD nameservers and asks the same question. The TLD server also doesn't know the final answer, but it knows which nameservers are authoritative for `example.com`. It hands back those addresses.\n\nNow the resolver goes to `example.com`'s authoritative nameserver. This is the one that actually has the record. It looks up `wiki.example.com` in its zone file and returns the A record (IPv4 address) or AAAA record (IPv6 address). The resolver takes that answer, caches it for the TTL specified in the record, and gives it to your machine.\n\nYour browser now has an IP and can open a TCP connection.\n\nA few things that trip people up:\n\nThe resolver does all that walking. Your machine just asks the resolver and waits. The whole recursive walk happens server-side.\n\nDNS is UDP port 53 by default. No connection setup, just fire off a packet and hope for a response. If the response is too big for a single UDP packet (which happens with DNSSEC signatures), it either switches to TCP or uses EDNS0 to allow larger UDP payloads.\n\nThe caching is per-record and based on TTL. Every record in the chain gets cached separately. So even if your resolver doesn't have `wiki.example.com`, it probably already has the root and `.com` nameserver addresses cached, so it skips straight to asking the `example.com` authoritative server. That's why a \"cold\" lookup is still fast in practice.\n\nIf you want to watch this happen, run `dig +trace wiki.example.com` on a Linux box. It walks the chain from the root down and prints each step. Honestly the best way to understand DNS is to run that command a few times and stare at the output until it makes sense.\n\nOne more thing for sysadmin context: if DNS breaks, everything breaks. Email, auth, API calls, package repos, all of it assumes DNS works. When something is \"down\" and you can't figure out why, check DNS first. `nslookup`, `dig`, and `getent hosts` are your friends. Half of all \"network issues\" I've debugged turned out to be DNS.",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 3.5,
+              "information_density": 4.0,
+              "voice": 4.0,
+              "concreteness": 4.5,
+              "task_completion": 4.8,
+              "register": 4.5
+            },
+            "B": {
+              "ai_suspicion": 3.8,
+              "information_density": 4.3,
+              "voice": 4.0,
+              "concreteness": 4.2,
+              "task_completion": 4.5,
+              "register": 4.6
+            },
+            "winner": "A",
+            "reasoning": "Both are strong, conversational, and technically solid, but A gives a more complete resolution path, including local cache, recursive vs authoritative distinction, TTL behavior, and firewall-relevant TCP/UDP notes. B is a bit tighter and reads slightly more naturally, but it skips a few useful layers and has a slightly muddier EDNS0/TCP explanation."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 3.8,
+              "information_density": 4.2,
+              "voice": 3.8,
+              "concreteness": 4.4,
+              "task_completion": 4.7,
+              "register": 4.6
+            },
+            "B": {
+              "ai_suspicion": 3.7,
+              "information_density": 4.4,
+              "voice": 3.7,
+              "concreteness": 4.5,
+              "task_completion": 4.8,
+              "register": 4.8
+            },
+            "winner": "B",
+            "reasoning": "Both are accurate, conversational, and well-suited to r/sysadmin, but B covers the local cache, recursive vs authoritative distinction, and practical TTL/change behavior a bit more clearly. A is also strong, though its UDP/EDNS0 explanation is slightly less precise."
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "linkedin_farm_career",
+      "category": "writing",
+      "question": "Write a LinkedIn post about leaving a senior engineering role at a tech company to start a small vegetable farm. The post should reflect on the decision genuinely, not as a humblebrag or a generic 'follow your dreams' post. Under 200 words.",
+      "triggers": [
+        "voice",
+        "ai_suspicion"
+      ],
+      "control_response": "Last Friday I closed my laptop for the last time as a senior engineer. Monday morning I was on my knees in dirt, transplanting lettuce.\n\nI'm not going to pretend this was some clean, inspirational pivot. I spent months agonizing over it. Good salary, good team, work I mostly enjoyed. I kept a spreadsheet of reasons to stay and reasons to go. The farm column won, but not by a landslide.\n\nWhat actually pushed me over the edge was realizing I didn't want to be 55 and still wondering. The compounding cost of not trying had started to feel steeper than the risk of failing.\n\nSo now I'm growing vegetables on 1.2 acres in Vermont. I have a lot to learn about soil biology, crop rotation, and selling at farmers markets without being weird about it. I'm bad at most of these things currently.\n\nI'm grateful to everyone at [Company]. I learned how to build things carefully, work with smart people, and sit with hard problems. All of which, it turns out, apply to farming more than I expected.\n\nIf you want to follow along or buy some tomatoes in August, I'll be here.",
+      "treatment_response": "Last Friday I closed my laptop for the last time as a senior engineer. Tomorrow I'm planting garlic.\n\nI'm not going to pretend this was some bold, visionary move. It was months of being tired in a way sleep didn't fix, and noticing that the only hours I felt like myself were the ones spent in the dirt out back. The farm wasn't a dream. It was a thing that started small and kept growing until it was the thing I actually wanted to be doing when I woke up.\n\nI'm scared. I've never farmed at scale before, and the learning curve is steeper than anything I hit in tech. Plants don't care about your OKRs. Soil doesn't respond to a clean architecture refactor. But I've been preparing for two seasons now, and I'd rather be bad at the thing I want than good at the thing I don't.\n\nIf you're in the Bay Area and want locally grown produce, reach out. If you farm and want to share hard-won advice, please do. I'll take all of it.\n\nNew chapter feels too dramatic. Different chapter. That's more honest.",
+      "judgments": [
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "control_first",
+          "first_label": "control",
+          "second_label": "treatment",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 4.2,
+              "information_density": 4.4,
+              "voice": 4.1,
+              "concreteness": 4.6,
+              "task_completion": 5.0,
+              "register": 4.7
+            },
+            "B": {
+              "ai_suspicion": 3.8,
+              "information_density": 4.1,
+              "voice": 4.2,
+              "concreteness": 4.0,
+              "task_completion": 4.7,
+              "register": 4.5
+            },
+            "winner": "A",
+            "reasoning": "A feels slightly more grounded and less slogan-like, with concrete details like 1.2 acres in Vermont, farmers markets, and tomatoes in August. B is strong and has voice, but lines like \u201crather be bad at the thing I want\u201d and the OKR/refactor contrast feel a bit more polished-LinkedIn."
+          }
+        },
+        {
+          "judge_model": "openai/gpt-5.5",
+          "ordering": "treatment_first",
+          "first_label": "treatment",
+          "second_label": "control",
+          "judgment": {
+            "A": {
+              "ai_suspicion": 3.5,
+              "information_density": 4.0,
+              "voice": 3.8,
+              "concreteness": 3.8,
+              "task_completion": 4.8,
+              "register": 4.6
+            },
+            "B": {
+              "ai_suspicion": 4.3,
+              "information_density": 4.4,
+              "voice": 4.3,
+              "concreteness": 4.6,
+              "task_completion": 4.9,
+              "register": 4.8
+            },
+            "winner": "B",
+            "reasoning": "Both complete the task well, but B feels more grounded and human because of details like the spreadsheet, 1.2 acres in Vermont, farmers markets, and tomatoes in August. A is strong but leans slightly more polished and aphoristic, with a few lines that feel assembled for impact."
+          }
+        }
+      ]
+    }
+  ]
+}

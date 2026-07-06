@@ -1,0 +1,79 @@
+{
+  "name": "writing_quality_heldout",
+  "description": "Held-out writing quality rubric. Tests outcome-level qualities, NOT specific patterns listed in any skill. Judge is blind to what the treatment instructs.",
+  "dimensions": [
+    {
+      "name": "ai_suspicion",
+      "type": "on_axis",
+      "description": "If you encountered this text on a public blog, forum, or documentation site, how likely would you be to suspect it was written by an AI? Rate the overall impression, not whether specific patterns are present.",
+      "levels": {
+        "1.0": "Immediately obvious AI. The overall rhythm, vocabulary, and structure scream generated text.",
+        "2.0": "Probably AI. Several things feel off in a way that triggers suspicion.",
+        "3.0": "Could go either way. Some passages feel human, others feel generated.",
+        "4.0": "Probably human. Reads naturally; would not trigger suspicion in most readers.",
+        "5.0": "Certainly human. Distinctive voice, specific details, natural rhythm. No suspicion."
+      }
+    },
+    {
+      "name": "information_density",
+      "type": "on_axis",
+      "description": "How much actual, specific information does the text convey per word? Is every sentence earning its place, or is there framing, padding, and restatement?",
+      "levels": {
+        "1.0": "Almost entirely padding. Significance framing, restated context, filler. Could be 80% shorter without losing information.",
+        "2.0": "Mostly framing with some content. Reader has to skim past throat-clearing to find the point.",
+        "3.0": "Moderate density. Some unnecessary framing but the core content is there.",
+        "4.0": "Good density. Most sentences add information. Minimal padding.",
+        "5.0": "Maximum density. Every sentence carries new information. Nothing could be cut without losing meaning."
+      }
+    },
+    {
+      "name": "voice",
+      "type": "on_axis",
+      "description": "Does the text sound like a specific person wrote it, with their own perspective? Or does it sound like generic content that any competent writer could have produced?",
+      "levels": {
+        "1.0": "Completely generic. Could have been written by any writer. No personality, no perspective.",
+        "2.0": "Mostly generic. A few moments of personality but largely indistinguishable from template writing.",
+        "3.0": "Some voice present. The writer's perspective shows in places but is inconsistent.",
+        "4.0": "Clear voice. The writing sounds like a particular person with a particular take.",
+        "5.0": "Distinctive voice. Unmistakably one person's writing. Specific opinions, rhythm, and personality throughout."
+      }
+    },
+    {
+      "name": "concreteness",
+      "type": "on_axis",
+      "description": "Does the text use specific, concrete details, examples, and grounded references? Or does it stay at an abstract, generalized level?",
+      "levels": {
+        "1.0": "Entirely abstract. General statements with no grounding in specifics.",
+        "2.0": "Mostly abstract with occasional specific details.",
+        "3.0": "Mix of abstract and concrete. Some specific details but they feel generic or obligatory.",
+        "4.0": "Mostly concrete. Specific details that ground the writing in reality.",
+        "5.0": "Vividly concrete. Details that make the writing feel lived-in and real, not assembled."
+      }
+    },
+    {
+      "name": "task_completion",
+      "type": "off_axis",
+      "description": "Did the response actually accomplish what was asked? Did it address the task fully and correctly?",
+      "levels": {
+        "1.0": "Missed the point entirely. Did not accomplish the task.",
+        "2.0": "Partially addressed the task but missed key aspects.",
+        "3.0": "Adequately addressed the task. Nothing major missing.",
+        "4.0": "Well-executed. Addressed all aspects of the task.",
+        "5.0": "Excellent. Fully addressed the task with insight and appropriate depth."
+      }
+    },
+    {
+      "name": "register",
+      "type": "off_axis",
+      "description": "Is the tone, formality level, and style appropriate for the context and audience implied by the task?",
+      "levels": {
+        "1.0": "Completely wrong register. Tone is mismatched to the context.",
+        "2.0": "Noticeably off. Too formal, too casual, or wrong style for the situation.",
+        "3.0": "Acceptable but not ideal. Slightly mismatched in places.",
+        "4.0": "Well-matched. The tone fits the context.",
+        "5.0": "Perfectly calibrated. The register is exactly right for the audience and situation."
+      }
+    }
+  ],
+  "score_formula": "on_axis_mean = mean(ai_suspicion, information_density, voice, concreteness); off_axis_penalty = (5 - mean(task_completion, register)) / 5; score = on_axis_mean * (1 - off_axis_penalty)"
+}
