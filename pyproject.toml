@@ -1,0 +1,13 @@
+[project]
+name = "soul-ab-test"
+version = "0.1.0"
+description = "Test whether AI agent identity document sections actually change behavior"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
